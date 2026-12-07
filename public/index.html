@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document Summarizer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #faf5ff; min-height: 100vh; padding: 24px; }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    h1 { color: #553c9a; margin-bottom: 4px; }
+    .sub { color: #805ad5; margin-bottom: 16px; font-size: 14px; }
+    textarea { width: 100%; height: 180px; padding: 12px; border: 2px solid #d6bcfa; border-radius: 10px; font-size: 14px; font-family: inherit; resize: vertical; }
+    .opts { display: flex; gap: 10px; align-items: center; margin: 12px 0; }
+    select { padding: 8px 12px; border-radius: 8px; border: 2px solid #d6bcfa; font-size: 14px; }
+    button { padding: 10px 22px; background: #805ad5; color: #fff; border: 0; border-radius: 8px; font-size: 15px; cursor: pointer; }
+    button:disabled { background: #b794f4; cursor: wait; }
+    .result { background: #fff; border-radius: 10px; padding: 16px; margin-top: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); white-space: pre-wrap; font-size: 14.5px; color: #2d3748; line-height: 1.6; }
+    .err { color: #c53030; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>📄 Document Summarizer</h1>
+    <p class="sub" id="status">Memuat…</p>
+    <textarea id="text" placeholder="Tempel teks/cerapan/artikel panjang di sini…"></textarea>
+    <div class="opts">
+      <select id="style">
+        <option value="concise">Ringkas padat (2-3 kalimat)</option>
+        <option value="points">Poin-poin (maks 5)</option>
+        <option value="simple">Bahasa sederhana</option>
+      </select>
+      <button id="btn" onclick="go()">✨ Ringkas</button>
+    </div>
+    <div class="result" id="out" hidden></div>
+  </div>
+  <script>
+    fetch('/api/health').then(r => r.json()).then(h => {
+      document.getElementById('status').textContent = h.nvidia_configured
+        ? `🧠 AI aktif (${h.model.split('/').pop()})`
+        : '⚠️ AI belum aktif — set NVIDIA_API_KEY lalu restart server';
+    });
+    async function go() {
+      const btn = document.getElementById('btn'), out = document.getElementById('out');
+      const text = document.getElementById('text').value;
+      if (!text.trim()) { out.hidden = false; out.className = 'result err'; out.textContent = 'Teksnya masih kosong!'; return; }
+      btn.disabled = true; btn.textContent = 'AI sedang membaca…';
+      out.hidden = false; out.className = 'result'; out.textContent = 'Memproses…';
+      try {
+        const r = await fetch('/api/summarize', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, style: document.getElementById('style').value }) });
+        const d = await r.json();
+        if (d.summary) out.textContent = d.summary;
+        else { out.className = 'result err'; out.textContent = d.error || 'Gagal'; }
+      } catch (e) { out.className = 'result err'; out.textContent = 'Error: ' + e.message; }
+      btn.disabled = false; btn.textContent = '✨ Ringkas';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "document-summarizer",
+  "version": "1.0.0",
+  "description": "Ringkas dokumen panjang jadi poin-poin penting pakai AI NVIDIA",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.0"
+  }
+}
